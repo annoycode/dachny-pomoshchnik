@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Дачный Помощник — прототип для ОПД</title>
+    <style>
+        :root {
+            --bg-color: #f4f7f2;
+            --card-bg: #ffffff;
+            --text-main: #1b261d;
+            --text-muted: #4a594d;
+            --primary: #2e7d32;
+            --primary-dark: #1b5e20;
+            --primary-light: #e8f5e9;
+            --accent-orange: #e65100;
+            --accent-red: #c62828;
+            --accent-red-bg: #ffebee;
+            --border-color: #c8d6ca;
+            --font-scale: 1;
+        }
+
+        body.font-large { --font-scale: 1.18; }
+        body.font-xlarge { --font-scale: 1.35; }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #dfe6e0;
+            color: var(--text-main);
+            font-size: calc(18px * var(--font-scale));
+            line-height: 1.45;
+            display: flex;
+            justify-content: center;
+        }
+
+        .app-shell {
+            width: 100%;
+            max-width: 440px;
+            min-height: 100vh;
+            background-color: var(--bg-color);
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 0 25px rgba(0,0,0,0.15);
+            position: relative;
+            padding-bottom: 92px;
+        }
+
+        /* Шапка */
+        .app-header {
+            background-color: var(--primary);
+            color: #ffffff;
+            padding: 12px 16px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+
+        .app-title {
+            font-weight: 700;
+            font-size: calc(20px * var(--font-scale));
+            margin: 0;
+            line-height: 1.2;
+        }
+
+        .font-controls {
+            display: flex;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .font-btn {
+            background: #ffffff;
+            color: var(--primary-dark);
+            border: 2px solid #ffffff;
+            border-radius: 10px;
+            min-width: 52px;
+            min-height: 52px;
+            font-size: 18px;
+            font-weight: 800;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 10px;
+        }
+
+        .font-btn.active {
+            background: #ffeb3b;
+            color: #000000;
+            border-color: #000000;
+        }
+
+        /* Кнопка возврата */
+        .back-bar {
+            background: #e8f5e9;
+            padding: 10px 16px;
+            border-bottom: 2px solid var(--border-color);
+            display: none;
+        }
+
+        .back-bar.visible {
+            display: block;
+        }
+
+        .btn-back {
+            width: 100%;
+            min-height: 54px;
+            background: #ffffff;
+            color: var(--primary-dark);
+            border: 2px solid var(--primary);
+            border-radius: 12px;
+            font-size: calc(18px * var(--font-scale));
+            font-weight: 700;
+            cursor: pointer;
+            text-align: left;
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Контент */
+        .content {
+            padding: 16px;
+            flex: 1;
+        }
+
+        .screen {
+            display: none;
+        }
+
+        .screen.active {
+            display: block;
+            animation: fadeIn 0.2s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0.4; }
+            to { opacity: 1; }
+        }
+
+        /* Карточки */
+        .card {
+            background: var(--card-bg);
+            border: 2px solid var(--border-color);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+        }
+
+        .card-title {
+            font-size: calc(20px * var(--font-scale));
+            font-weight: 700;
+            margin: 0 0 10px 0;
+            color: var(--primary-dark);
+        }
+
+        /* Часы и дата */
+        .clock-box {
+            text-align: center;
+            background: linear-gradient(135deg, #ffffff 0%, #eef7ef 100%);
+        }
+
+        .clock-time {
+            font-size: calc(40px * var(--font-scale));
+            font-weight: 800;
+            color: var(--text-main);
+            line-height: 1.1;
+        }
+
+        .clock-date {
+            font-size: calc(18px * var(--font-scale));
+            color: var(--text-muted);
+            margin-top: 6px;
+            font-weight: 600;
+        }
+
+        /* Заморозко-будильник */
+        .frost-alert {
+            background-color: var(--accent-red-bg);
+            border: 3px solid var(--accent-red);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 16px;
+            color: #7f0000;
+        }
+
+        .frost-alert.safe {
+            background-color: #e8f5e9;
+            border-color: var(--primary);
+            color: var(--primary-dark);
+        }
+
+        .frost-header {
+            font-weight: 800;
+            font-size: calc(20px * var(--font-scale));
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Кнопки и формы */
+        .btn {
+            width: 100%;
+            min-height: 56px;
+            border-radius: 14px;
+            border: none;
+            font-size: calc(18px * var(--font-scale));
+            font-weight: 700;
+            padding: 12px 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 10px;
+            text-align: center;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: #ffffff;
+        }
+
+        .btn-primary:active {
+            background-color: var(--primary-dark);
+        }
+
+        .btn-secondary {
+            background-color: #ffffff;
+            color: var(--text-main);
+            border: 2px solid var(--primary);
+        }
+
+        .btn-warning {
+            background-color: var(--accent-orange);
+            color: #ffffff;
+        }
+
+        .btn-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        select, input, textarea {
+            width: 100%;
+            min-height: 54px;
+            font-size: calc(18px * var(--font-scale));
+            padding: 12px 14px;
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            background: #ffffff;
+            color: var(--text-main);
+            margin-top: 6px;
+            margin-bottom: 12px;
+            font-family: inherit;
+        }
+
+        label {
+            font-weight: 700;
+            display: block;
+            margin-top: 6px;
+        }
+
+        /* Лунный календарь */
+        .lunar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+            margin-top: 12px;
+        }
+
+        .lunar-day {
+            min-height: 52px;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: calc(16px * var(--font-scale));
+            border: 2px solid transparent;
+            cursor: pointer;
+        }
+
+        .day-good { background: #c8e6c9; color: #1b5e20; border-color: #81c784; }
+        .day-neutral { background: #fff9c4; color: #6d4c00; border-color: #ffd54f; }
+        .day-bad { background: #ffcdd2; color: #b71c1c; border-color: #e57373; }
+        .lunar-day.selected { outline: 3px solid #000000; }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 12px;
+            font-size: calc(15px * var(--font-scale));
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 600;
+        }
+
+        .dot {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        /* Справочник */
+        .guide-item {
+            border-bottom: 2px solid #edf2ee;
+            padding: 12px 0;
+        }
+        .guide-item:last-child { border-bottom: none; }
+
+        .calc-result {
+            background: var(--primary-light);
+            border: 2px solid var(--primary);
+            border-radius: 12px;
+            padding: 14px;
+            font-weight: 700;
+            margin-top: 10px;
+        }
+
+        /* ИИ-Агроном */
+        .ai-answer {
+            background: #f1f8e9;
+            border-left: 6px solid var(--primary);
+            padding: 14px;
+            border-radius: 10px;
+            margin-top: 12px;
+        }
+
+        /* Заметки */
+        .note-card {
+            background: #fffef5;
+            border: 2px solid #e0d8b0;
+            border-radius: 14px;
+            padding: 14px;
+            margin-bottom: 12px;
+        }
+
+        .note-photo-badge {
+            display: inline-block;
+            background: #e3f2fd;
+            color: #0d47a1;
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: calc(14px * var(--font-scale));
+            margin-bottom: 6px;
+        }
+
+        /* Нижняя навигация (4 крупные кнопки) */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            max-width: 440px;
+            background: #ffffff;
+            border-top: 3px solid var(--border-color);
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            z-index: 200;
+            padding: 4px;
+            gap: 4px;
+        }
+
+        .nav-btn {
+            min-height: 68px;
+            background: #ffffff;
+            border: 2px solid transparent;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            padding: 4px 2px;
+            color: var(--text-main);
+        }
+
+        .nav-btn.active {
+            background: var(--primary-light);
+            border-color: var(--primary);
+            color: var(--primary-dark);
+            font-weight: 800;
+        }
+
+        .nav-icon {
+            font-size: 24px;
+            line-height: 1.1;
+        }
+
+        .nav-label {
+            font-size: calc(13px * var(--font-scale));
+            font-weight: 700;
+            margin-top: 4px;
+            text-align: center;
+            line-height: 1.1;
+        }
+
+        /* Всплывающее уведомление (Toast) */
+        .toast {
+            position: fixed;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1b261d;
+            color: #ffffff;
+            padding: 14px 20px;
+            border-radius: 14px;
+            font-weight: 700;
+            z-index: 999;
+            max-width: 90%;
+            text-align: center;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-shell">
+    <!-- Шапка -->
+    <header class="app-header">
+        <div>
+            <div class="app-title">🌱 Дачный Помощник</div>
+            <div style="font-size: 13px; opacity: 0.9;">Работает без интернета</div>
+        </div>
+        <div class="font-controls" aria-label="Размер шрифта">
+            <button class="font-btn" id="btnFontDec" onclick="changeFont(-1)" title="Уменьшить шрифт">А−</button>
+            <button class="font-btn" id="btnFontInc" onclick="changeFont(1)" title="Увеличить шрифт">А+</button>
+        </div>
+    </header>
+
+    <!-- Единая кнопка возврата -->
+    <div class="back-bar" id="backBar">
+        <button class="btn-back" onclick="navigate('home')">← На главную</button>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <main class="content">
+        <!-- ЭКРАН 1: ГЛАВНАЯ (ДАШБОРД) -->
+        <section id="screen-home" class="screen active">
+            <div class="card clock-box">
+                <div class="clock-time" id="liveClock">12:00</div>
+                <div class="clock-date" id="liveDate">Загрузка даты...</div>
+            </div>
+
+            <!-- Заморозко-будильник -->
+            <div class="frost-alert" id="frostBox">
+                <div class="frost-header">❄️ ВНИМАНИЕ: ЗАМОРОЗОК!</div>
+                <div id="frostText">Сегодня ночью ожидается <b>+1°C</b>. Обязательно закройте теплицу и укройте рассаду спанбондом!</div>
+                <button class="btn btn-secondary" style="margin-top: 12px;" onclick="toggleFrostDemo()">
+                    🔄 Проверить прогноз без заморозка (демо)
+                </button>
+            </div>
+
+            <!-- Погода и регион -->
+            <div class="card">
+                <h2 class="card-title">🌤 Погода на участке</h2>
+                <label for="regionSelect">Ваш регион:</label>
+                <select id="regionSelect" onchange="updateRegionWeather()">
+                    <option value="siberia">Сибирь (Новосибирск)</option>
+                    <option value="central">Центральная Россия (Москва)</option>
+                    <option value="ural">Урал (Екатеринбург)</option>
+                    <option value="south">Юг России (Краснодар)</option>
+                </select>
+                <div id="weatherInfo" style="font-weight: 600;">
+                    Днём: <b>+18°C</b>, облачно с прояснениями.<br>
+                    Ночью: <b>+1°C</b>, без осадков.
+                </div>
+            </div>
+
+            <!-- Сводка лунного календаря -->
+            <div class="card">
+                <h2 class="card-title">🌙 Лунный календарь на сегодня</h2>
+                <p style="margin: 0 0 10px 0;">
+                    <span style="background:#c8e6c9; padding:3px 8px; border-radius:6px; font-weight:700;">Благоприятный день</span><br>
+                    Сегодня хорошо поливать огурцы и подкармливать томаты. От посадки картофеля лучше воздержаться.
+                </p>
+                <button class="btn btn-primary" onclick="navigate('lunar')">Открыть весь календарь →</button>
+            </div>
+
+            <!-- Быстрый переход в тетрадь -->
+            <div class="card">
+                <h2 class="card-title">📓 Моя дачная тетрадь</h2>
+                <p style="margin: 0 0 10px 0;">Записывайте, когда что посадили, и храните фото пакетиков семян.</p>
+                <button class="btn btn-secondary" onclick="navigate('notebook')">Открыть тетрадь и семена →</button>
+            </div>
+        </section>
+
+        <!-- ЭКРАН 2: ЛУННЫЙ КАЛЕНДАРЬ -->
+        <section id="screen-lunar" class="screen">
+            <div class="card">
+                <h2 class="card-title">🌙 Умный лунный календарь</h2>
+                <label for="cropFilter">Выберите культуру:</label>
+                <select id="cropFilter" onchange="renderCalendar()">
+                    <option value="all">Все культуры</option>
+                    <option value="tomato">🍅 Томаты</option>
+                    <option value="cucumber">🥒 Огурцы</option>
+                    <option value="potato">🥔 Картофель</option>
+                    <option value="roots">🥕 Корнеплоды (морковь, свёкла)</option>
+                    <option value="berries">🍓 Ягоды и цветы</option>
+                </select>
+
+                <div class="legend">
+                    <div class="legend-item"><span class="dot" style="background:#81c784;"></span> Можно сажать</div>
+                    <div class="legend-item"><span class="dot" style="background:#ffd54f;"></span> Нейтрально</div>
+                    <div class="legend-item"><span class="dot" style="background:#e57373;"></span> Не сажать</div>
+                </div>
+
+                <div class="lunar-grid" id="lunarGrid"></div>
+
+                <div id="dayDetail" class="calc-result" style="margin-top: 14px;">
+                    Нажмите на любое число выше, чтобы увидеть совет на этот день.
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 class="card-title">⏰ Напоминание о поливе</h2>
+                <label for="remindCrop">Что полить или подкормить:</label>
+                <input type="text" id="remindCrop" value="Полить томаты в теплице">
+                <label for="remindDays">Через сколько дней напомнить:</label>
+                <select id="remindDays">
+                    <option value="1">Завтра (через 1 день)</option>
+                    <option value="3" selected>Через 3 дня</option>
+                    <option value="5">Через 5 дней</option>
+                    <option value="7">Через неделю (7 дней)</option>
+                </select>
+                <button class="btn btn-primary" onclick="setReminder()">🔔 Поставить напоминание</button>
+            </div>
+        </section>
+
+        <!-- ЭКРАН 3: СПРАВОЧНИК + КАЛЬКУЛЯТОР -->
+        <section id="screen-guide" class="screen">
+            <!-- Калькулятор мер -->
+            <div class="card">
+                <h2 class="card-title">🥄 Калькулятор: Граммы → Ложки</h2>
+                <p style="margin-top:0;">Перевод веса удобрений в обычные ложки и стаканы без весов:</p>
+                
+                <label for="fertType">Выберите вещество:</label>
+                <select id="fertType" onchange="calcMeasure()">
+                    <option value="urea">Мочевина (карбамид)</option>
+                    <option value="ash">Древесная зола</option>
+                    <option value="super">Суперфосфат</option>
+                    <option value="salt">Аммиачная селитра</option>
+                </select>
+
+                <label for="fertGrams">Сколько граммов нужно по инструкции:</label>
+                <input type="number" id="fertGrams" value="20" min="1" max="1000" oninput="calcMeasure()">
+
+                <div class="calc-result" id="calcOutput">
+                    Результат появится здесь
+                </div>
+            </div>
+
+            <!-- Офлайн база знаний -->
+            <div class="card">
+                <h2 class="card-title">📖 Проверенный справочник</h2>
+                
+                <div class="guide-item">
+                    <b>🍅 Томаты: схема и глубина</b><br>
+                    Глубина посева семян: 1–1,5 см. Высадка в грунт: 50×40 см. Поливать строго под корень тёплой водой 1–2 раза в неделю.
+                </div>
+                <div class="guide-item">
+                    <b>🥒 Огурцы: правила ухода</b><br>
+                    Любят тёплую воду (+22...+25°C) и высокую влажность. При похолодании ниже +14°C рост прекращается — укрывайте на ночь.
+                </div>
+                <div class="guide-item">
+                    <b>🐜 Народный метод от тли</b><br>
+                    Натрите 100 г хозяйственного мыла на 10 л тёплой воды, добавьте 1 стакан древесной золы. Настоять 2 часа и опрыскать листья снизу.
+                </div>
+                <div class="guide-item">
+                    <b>🌿 Подкормка дрожжами</b><br>
+                    100 г сырых дрожжей + 2 ст. ложки сахара на 10 л тёплой воды. Настоять 3 часа, развести 1:5 с водой и поливать под корень.
+                </div>
+            </div>
+        </section>
+
+        <!-- ЭКРАН 4: ИИ-АГРОНОМ -->
+        <section id="screen-ai" class="screen">
+            <div class="card">
+                <h2 class="card-title">🤖 ИИ-Агроном: Быстрая помощь</h2>
+                <p style="margin-top:0;">Нажмите на проблему, которая случилась с растением:</p>
+                
+                <label for="aiPlant">1. Выберите растение:</label>
+                <select id="aiPlant">
+                    <option value="Томаты">🍅 Томаты</option>
+                    <option value="Огурцы">🥒 Огурцы</option>
+                    <option value="Капуста">🥬 Капуста</option>
+                    <option value="Смородина / Яблоня">🌳 Смородина / Плодовые</option>
+                </select>
+
+                <label>2. Что случилось? (нажмите кнопку):</label>
+                <div class="btn-grid">
+                    <button class="btn btn-secondary" onclick="askQuickAI('yellow')">🍂 Желтеют нижние листья</button>
+                    <button class="btn btn-secondary" onclick="askQuickAI('curl')">🌀 Скручиваются листья</button>
+                    <button class="btn btn-secondary" onclick="askQuickAI('blossom')">🌼 Много пустоцвета</button>
+                    <button class="btn btn-secondary" onclick="askQuickAI('aphids')">🐞 Появилась тля / мошки</button>
+                </div>
+
+                <div class="ai-answer" id="quickAiResult" style="display:none;"></div>
+            </div>
+
+            <!-- Диагностика по фото -->
+            <div class="card">
+                <h2 class="card-title">📷 Диагностика по фото листа</h2>
+                <p style="margin-top:0;">Сфотографируйте больной лист — помощник определит болезнь.</p>
+                <input type="file" id="leafPhotoInput" accept="image/*" style="display:none;" onchange="analyzeLeafPhoto(event)">
+                <button class="btn btn-primary" onclick="document.getElementById('leafPhotoInput').click()">
+                    📸 Сфотографировать лист
+                </button>
+                <div class="ai-answer" id="photoAiResult" style="display:none;"></div>
+            </div>
+
+            <!-- Вопрос голосом или текстом -->
+            <div class="card">
+                <h2 class="card-title">🎤 Задать свой вопрос</h2>
+                <p style="margin-top:0;">Нажмите на поле ниже и используйте микрофон на клавиатуре телефона:</p>
+                <textarea id="customAiInput" rows="3" placeholder="Например: Чем подкормить клубнику весной?"></textarea>
+                <button class="btn btn-primary" onclick="askCustomAI()">Получить ответ агронома</button>
+                <div class="ai-answer" id="customAiResult" style="display:none;"></div>
+            </div>
+        </section>
+
+        <!-- ЭКРАН 5: МОЯ ДАЧНАЯ ТЕТРАДЬ -->
+        <section id="screen-notebook" class="screen">
+            <div class="card">
+                <h2 class="card-title">✍️ Новая запись или семена</h2>
+                <label for="noteText">Текст заметки:</label>
+                <textarea id="noteText" rows="3" placeholder="Например: Посадил томаты Бычье сердце 15 кустов в теплицу"></textarea>
+                
+                <label for="seedPhotoInput">Фото пакетика семян (по желанию):</label>
+                <input type="file" id="seedPhotoInput" accept="image/*">
+
+                <button class="btn btn-primary" onclick="saveNote()">💾 Сохранить в тетрадь</button>
+            </div>
+
+            <div class="card">
+                <h2 class="card-title">📦 Мои записи и шкатулка семян</h2>
+                <div id="notesList"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Нижняя панель навигации (4 крупные кнопки без скрытых меню) -->
+    <nav class="bottom-nav" aria-label="Главное меню">
+        <button class="nav-btn active" id="nav-home" onclick="navigate('home')">
+            <span class="nav-icon">🏡</span>
+            <span class="nav-label">Главная</span>
+        </button>
+        <button class="nav-btn" id="nav-lunar" onclick="navigate('lunar')">
+            <span class="nav-icon">🌙</span>
+            <span class="nav-label">Календарь</span>
+        </button>
+        <button class="nav-btn" id="nav-guide" onclick="navigate('guide')">
+            <span class="nav-icon">📖</span>
+            <span class="nav-label">Справочник</span>
+        </button>
+        <button class="nav-btn" id="nav-ai" onclick="navigate('ai')">
+            <span class="nav-icon">🤖</span>
+            <span class="nav-label">Агроном</span>
+        </button>
+    </nav>
+</div>
+
+<script>
+    // 1. Управление размером шрифта (сохраняется в LocalStorage)
+    let fontLevel = parseInt(localStorage.getItem('dp_font_level') || '0');
+    function applyFont() {
+        document.body.classList.remove('font-large', 'font-xlarge');
+        if (fontLevel === 1) document.body.classList.add('font-large');
+        if (fontLevel === 2) document.body.classList.add('font-xlarge');
+        localStorage.setItem('dp_font_level', fontLevel);
+    }
+    function changeFont(delta) {
+        fontLevel = Math.max(0, Math.min(2, fontLevel + delta));
+        applyFont();
+        const names = ['Стандартный шрифт', 'Крупный шрифт', 'Очень крупный шрифт'];
+        showToast('Выбран: ' + names[fontLevel]);
+    }
+    applyFont();
+
+    // 2. Всплывающие уведомления
+    function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.style.display = 'block';
+        clearTimeout(window.toastTimer);
+        window.toastTimer = setTimeout(() => { t.style.display = 'none'; }, 3000);
+    }
+
+    // 3. Навигация между экранами
+    function navigate(screenId) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById('screen-' + screenId).classList.add('active');
+
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        const activeNav = document.getElementById('nav-' + screenId);
+        if (activeNav) activeNav.classList.add('active');
+
+        const backBar = document.getElementById('backBar');
+        if (screenId === 'home') {
+            backBar.classList.remove('visible');
+        } else {
+            backBar.classList.add('visible');
+        }
+        window.scrollTo(0, 0);
+    }
+
+    // 4. Живые часы и дата
+    function updateClock() {
+        const now = new Date();
+        const hours = String(now.getHours()).padStart(2, '0');
+        const mins = String(now.getMinutes()).padStart(2, '0');
+        document.getElementById('liveClock').textContent = hours + ':' + mins;
+
+        const months = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+        const days = ['Воскресенье','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'];
+        document.getElementById('liveDate').textContent = `${days[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()} г.`;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // 5. Заморозко-будильник и регионы
+    let frostDanger = true;
+    function toggleFrostDemo() {
+        frostDanger = !frostDanger;
+        const box = document.getElementById('frostBox');
+        const txt = document.getElementById('frostText');
+        if (frostDanger) {
+            box.classList.remove('safe');
+            box.querySelector('.frost-header').textContent = '❄️ ВНИМАНИЕ: ЗАМОРОЗОК!';
+            txt.innerHTML = 'Сегодня ночью ожидается <b>+1°C</b>. Обязательно закройте теплицу и укройте рассаду спанбондом!';
+        } else {
+            box.classList.add('safe');
+            box.querySelector('.frost-header').textContent = '✅ Заморозков не ожидается';
+            txt.innerHTML = 'Ночная температура <b>+11°C</b>. Угрозы для рассады нет, теплицу можно оставить на проветривание.';
+        }
+    }
+
+    function updateRegionWeather() {
+        const reg = document.getElementById('regionSelect').value;
+        localStorage.setItem('dp_region', reg);
+        const data = {
+            siberia: 'Днём: <b>+18°C</b>, облачно.<br>Ночью: <b>+1°C</b>, риск заморозка на почве.',
+            central: 'Днём: <b>+21°C</b>, солнечно.<br>Ночью: <b>+9°C</b>, без осадков.',
+            ural: 'Днём: <b>+16°C</b>, небольшой дождь.<br>Ночью: <b>+2°C</b>, прохладно.',
+            south: 'Днём: <b>+26°C</b>, ясно.<br>Ночью: <b>+14°C</b>, тёплая ночь.'
+        };
+        document.getElementById('weatherInfo').innerHTML = data[reg];
+        showToast('Регион сохранён');
+    }
+    if (localStorage.getItem('dp_region')) {
+        document.getElementById('regionSelect').value = localStorage.getItem('dp_region');
+        updateRegionWeather();
+    }
+
+    // 6. Лунный календарь
+    const lunarTypes = ['good','good','neutral','bad','bad','neutral','good','good','good','neutral','bad','neutral','good','good','neutral','bad','bad','good','good','neutral','good','bad','neutral','good','good','neutral','bad','good','good','neutral'];
+    const lunarAdvice = {
+        good: '🟢 <b>Благоприятный день!</b> Идеально подходит для посадки, пересадки рассады, полива и внесения подкормок.',
+        neutral: '🟡 <b>Нейтральный день.</b> Можно рыхлить землю, полоть сорняки, мульчировать грядки и готовить почву.',
+        bad: '🔴 <b>Неблагоприятный день для посадок.</b> Не рекомендуется сажать и пересаживать растения. Займитесь уборкой инвентаря.'
+    };
+
+    function renderCalendar() {
+        const grid = document.getElementById('lunarGrid');
+        const crop = document.getElementById('cropFilter').options[document.getElementById('cropFilter').selectedIndex].text;
+        grid.innerHTML = '';
+        for (let i = 1; i <= 30; i++) {
+            const type = lunarTypes[(i - 1) % lunarTypes.length];
+            const btn = document.createElement('div');
+            btn.className = 'lunar-day day-' + type;
+            btn.textContent = i;
+            btn.onclick = () => {
+                document.querySelectorAll('.lunar-day').forEach(d => d.classList.remove('selected'));
+                btn.classList.add('selected');
+                document.getElementById('dayDetail').innerHTML = `<b>${i} число (${crop}):</b><br>${lunarAdvice[type]}`;
+            };
+            grid.appendChild(btn);
+        }
+    }
+    renderCalendar();
+
+    function setReminder() {
+        const crop = document.getElementById('remindCrop').value || 'Полив растений';
+        const days = document.getElementById('remindDays').value;
+        showToast(`🔔 Напоминание «${crop}» поставлено через ${days} дн.!`);
+    }
+
+    // 7. Калькулятор мер (Граммы -> Ложки)
+    function calcMeasure() {
+        const type = document.getElementById('fertType').value;
+        const grams = parseFloat(document.getElementById('fertGrams').value) || 0;
+        // Вес 1 столовой ложки без горки (в граммах)
+        const spoonWeights = {
+            urea: 15,
+            ash: 10,
+            super: 18,
+            salt: 17
+        };
+        const w = spoonWeights[type];
+        const spoons = (grams / w).toFixed(1);
+        const teaSpoons = (grams / (w / 3)).toFixed(1);
+        document.getElementById('calcOutput').innerHTML = `
+            Это примерно <b>${spoons} ст. ложки</b> без горки<br>
+            (или <b>${teaSpoons} чайных ложек</b>) на ведро воды (10 л).
+        `;
+    }
+    calcMeasure();
+
+    // 8. ИИ-Агроном
+    function askQuickAI(problem) {
+        const plant = document.getElementById('aiPlant').value;
+        const answers = {
+            yellow: `<b>${plant} — желтеют нижние листья:</b><br>1. Чаще всего не хватает азота или полива.<br>2. Подкормите раствором мочевины (1 ст. ложка на 10 л воды) по влажной земле.<br>3. Если листья старые и у самой земли — аккуратно обрежьте их для проветривания.`,
+            curl: `<b>${plant} — скручиваются листья:</b><br>1. В теплице слишком жарко (выше +30°C) — откройте двери насквозь.<br>2. Если лист закручен вверх «лодочкой» — не хватает калия (полейте настоем золы: 1 стакан на 10 л воды).`,
+            blossom: `<b>${plant} — много пустоцвета:</b><br>1. Причина в жаре выше +32°C — пыльца становится стерильной.<br>2. Опрыскайте кусты раствором борной кислоты (2 г на 10 л тёплой воды) утром или вечером.`,
+            aphids: `<b>${plant} — появилась тля:</b><br>1. Сначала смойте тлю сильной струёй воды.<br>2. Опрыскайте мыльно-зольным раствором (100 г хоз. мыла + 1 стакан золы на 10 л воды). Повторите через 5 дней.`
+        };
+        const res = document.getElementById('quickAiResult');
+        res.innerHTML = answers[problem];
+        res.style.display = 'block';
+    }
+
+    function analyzeLeafPhoto(event) {
+        if (!event.target.files || !event.target.files[0]) return;
+        const res = document.getElementById('photoAiResult');
+        res.style.display = 'block';
+        res.innerHTML = '⏳ <b>Анализирую фотографию листа...</b>';
+        setTimeout(() => {
+            res.innerHTML = `
+                <b>🔍 Результат проверки фото:</b><br>
+                Похоже на <b>начальную стадию фитофтороза</b> или нехватку магния.<br>
+                <b>Что делать:</b><br>
+                1. Удалите поражённые нижние листья.<br>
+                2. Проветрите теплицу, не поливайте по листьям.<br>
+                3. Обработайте биопрепаратом («Фитоспорин-М» по инструкции).
+            `;
+        }, 1200);
+    }
+
+    function askCustomAI() {
+        const q = document.getElementById('customAiInput').value.trim();
+        if (!q) {
+            showToast('Сначала введите или продиктуйте вопрос');
+            return;
+        }
+        const res = document.getElementById('customAiResult');
+        res.style.display = 'block';
+        res.innerHTML = `
+            <b>Ответ по вопросу «${q}»:</b><br>
+            Для весенней подкормки лучше всего использовать органику или азотные удобрения (настой травы, перегной или 1 ст. ложку мочевины на 10 л воды). Поливайте строго под корень в пасмурную погоду или вечером.
+        `;
+    }
+
+    // 9. Моя дачная тетрадь (сохранение в LocalStorage)
+    let notes = JSON.parse(localStorage.getItem('dp_notes') || '[]');
+    if (notes.length === 0) {
+        notes = [
+            { id: 1, date: '15 мая', text: 'Посадил томаты «Бычье сердце» (12 кустов) и «Де Барао» (8 кустов) в теплицу.', hasPhoto: true, photoName: 'Пакетик_Бычье_сердце.jpg' },
+            { id: 2, date: '20 мая', text: 'Посеял морковь «Нантская» на центральной грядке, накрыл плёнкой до всходов.', hasPhoto: false }
+        ];
+        localStorage.setItem('dp_notes', JSON.stringify(notes));
+    }
+
+    function renderNotes() {
+        const list = document.getElementById('notesList');
+        list.innerHTML = '';
+        notes.forEach(n => {
+            const div = document.createElement('div');
+            div.className = 'note-card';
+            div.innerHTML = `
+                <div style="font-weight:700; color:#4a594d; margin-bottom:4px;">📅 ${n.date}</div>
+                ${n.hasPhoto ? `<div class="note-photo-badge">🖼 Фото пакетика: ${n.photoName}</div>` : ''}
+                <div style="margin-bottom:10px;">${n.text}</div>
+                <button class="btn btn-secondary" style="min-height:48px;" onclick="shareNote('${n.text.replace(/'/g, '')}')">
+                    📤 Отправить соседке
+                </button>
+            `;
+            list.appendChild(div);
+        });
+    }
+    renderNotes();
+
+    function saveNote() {
+        const txt = document.getElementById('noteText').value.trim();
+        const photoInput = document.getElementById('seedPhotoInput');
+        if (!txt && !photoInput.files.length) {
+            showToast('Напишите текст или прикрепите фото семян');
+            return;
+        }
+        const now = new Date();
+        const months = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+        const dateStr = `${now.getDate()} ${months[now.getMonth()]}`;
+        const hasPhoto = photoInput.files.length > 0;
+        const photoName = hasPhoto ? photoInput.files[0].name : '';
+
+        notes.unshift({
+            id: Date.now(),
+            date: dateStr,
+            text: txt || 'Добавлен пакетик семян в шкатулку',
+            hasPhoto: hasPhoto,
+            photoName: photoName
+        });
+        localStorage.setItem('dp_notes', JSON.stringify(notes));
+        document.getElementById('noteText').value = '';
+        photoInput.value = '';
+        renderNotes();
+        showToast('✅ Запись сохранена в тетрадь!');
+    }
+
+    function shareNote(text) {
+        if (navigator.share) {
+            navigator.share({
+                title: 'Заметка из Дачного Помощника',
+                text: text
+            }).catch(() => {});
+        } else if (navigator.clipboard) {
+            navigator.clipboard.writeText(text);
+            showToast('📋 Текст скопирован! Вставьте его в WhatsApp или Telegram');
+        } else {
+            showToast('Текст готов к отправке: ' + text);
+        }
+    }
+</script>
+</body>
+</html>
